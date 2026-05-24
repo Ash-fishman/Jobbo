@@ -77,14 +77,14 @@ class Database:
     ) -> bool:
         try:
             async with aiosqlite.connect(self.db_path) as db:
-                await db.execute(
+                cursor = await db.execute(
                     """INSERT OR IGNORE INTO jobs
                        (title, company, source, url, description, raw_text)
                        VALUES (?, ?, ?, ?, ?, ?)""",
                     (title, company, source, url, description, raw_text),
                 )
                 await db.commit()
-                return db.total_changes > 0
+                return cursor.rowcount > 0
         except Exception as e:
             logger.error(f"add_job error: {e}")
             return False
@@ -124,7 +124,7 @@ class Database:
     ) -> bool:
         try:
             async with aiosqlite.connect(self.db_path) as db:
-                await db.execute(
+                cursor = await db.execute(
                     """INSERT OR IGNORE INTO startups
                        (name, description, funding_stage, funding_amount, website,
                         linkedin_url, source, score, matched_keywords)
@@ -135,7 +135,7 @@ class Database:
                     ),
                 )
                 await db.commit()
-                return db.total_changes > 0
+                return cursor.rowcount > 0
         except Exception as e:
             logger.error(f"add_startup error: {e}")
             return False
@@ -159,13 +159,13 @@ class Database:
     ) -> bool:
         try:
             async with aiosqlite.connect(self.db_path) as db:
-                await db.execute(
+                cursor = await db.execute(
                     """INSERT OR IGNORE INTO companies (name, website, linkedin_url, description)
                        VALUES (?, ?, ?, ?)""",
                     (name, website, linkedin_url, description),
                 )
                 await db.commit()
-                return db.total_changes > 0
+                return cursor.rowcount > 0
         except Exception as e:
             logger.error(f"add_company error: {e}")
             return False
@@ -184,14 +184,14 @@ class Database:
     ) -> bool:
         try:
             async with aiosqlite.connect(self.db_path) as db:
-                await db.execute(
+                cursor = await db.execute(
                     """INSERT OR IGNORE INTO connections
                        (company_name, connection_name, degree, profile_url)
                        VALUES (?, ?, ?, ?)""",
                     (company_name, connection_name, degree, profile_url),
                 )
                 await db.commit()
-                return db.total_changes > 0
+                return cursor.rowcount > 0
         except Exception as e:
             logger.error(f"add_connection error: {e}")
             return False
