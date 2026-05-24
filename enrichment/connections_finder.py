@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import random
+import time
 from typing import Dict, List
 
 from fake_useragent import UserAgent
@@ -8,11 +9,16 @@ from playwright.async_api import async_playwright, Page
 from playwright_stealth import Stealth
 
 from config import config
+from scrapers.linkedin_scraper import check_captcha
 
 logger = logging.getLogger(__name__)
 ua = UserAgent()
 
 LINKEDIN_BASE = "https://www.linkedin.com"
+
+_last_run: float = 0.0
+
+_SKIP = {"about", "posts", "jobs", "people", "insights"}
 
 
 async def _random_delay():
@@ -24,6 +30,13 @@ class ConnectionsFinder:
         self.bot = bot
 
     async def find_connections(self, company_linkedin_url: str) -> List[Dict]:
+        global _last_run
+        now = time.monotonic()
+        wait = config.linkedin_min_delay - (now - _last_run)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        _last_run = time.monotonic()
+
         connections: List[Dict] = []
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True)
@@ -39,7 +52,16 @@ class ConnectionsFinder:
                 await page.click('[type="submit"]')
                 await _random_delay()
 
-                company_slug = company_linkedin_url.rstrip("/").split("/")[-1]
+                if await check_captcha(page):
+                    await self.bot.send_alert(
+                        "LinkedIn CAPTCHA detected in connections_finder. Manual intervention required."
+                    )
+                    return []
+
+                parts = company_linkedin_url.rstrip("/").split("/")
+                company_slug = next(
+                    (p for p in reversed(parts) if p and p not in _SKIP), ""
+                )
                 search_url = (
                     f"{LINKEDIN_BASE}/search/results/people/"
                     f"?facetCurrentCompany=%5B%22{company_slug}%22%5D"

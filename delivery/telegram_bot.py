@@ -85,14 +85,16 @@ class TelegramBot:
         job: Dict,
         company: Optional[Dict] = None,
         connections: Optional[List[Dict]] = None,
-    ):
+    ) -> bool:
         text = format_job_message(job, company, connections)
         try:
             await self.bot.send_message(
                 chat_id=self.chat_id, text=text, parse_mode=ParseMode.MARKDOWN_V2
             )
+            return True
         except Exception as e:
             logger.error(f"send_job error: {e}")
+            return False
 
     async def send_startup(
         self, startup: Dict, connections: Optional[List[Dict]] = None

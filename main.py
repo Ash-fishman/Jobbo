@@ -116,16 +116,19 @@ class JobAgent:
                         profile_url=conn["profile_url"],
                     )
                 connections = raw_conns
+                await asyncio.sleep(2)
 
-            await self.bot.send_job(job, company, connections)
-            await self.db.mark_job_sent(job["id"])
+            sent = await self.bot.send_job(job, company, connections)
+            if sent:
+                await self.db.mark_job_sent(job["id"])
 
     async def send_daily_digest(self):
         """Send top startups to Telegram and mark them sent."""
         startups = await self.db.get_unsent_startups(min_score=2.0)
         logger.info(f"Daily digest: {len(startups)} startups")
+        sent_startups = startups[:10]
         await self.bot.send_daily_digest(startups)
-        for s in startups:
+        for s in sent_startups:
             await self.db.mark_startup_sent(s["id"])
 
     def _setup_scheduler(self):
@@ -136,22 +139,30 @@ class JobAgent:
             self.run_linkedin_scrape,
             IntervalTrigger(minutes=linkedin_interval),
             id="linkedin_scrape",
+            max_instances=1,
+            coalesce=True,
         )
         self.scheduler.add_job(
             self.run_web_crawl,
             IntervalTrigger(minutes=interval),
             id="web_crawl",
+            max_instances=1,
+            coalesce=True,
         )
         self.scheduler.add_job(
             self.process_new_jobs,
             IntervalTrigger(minutes=5),
             id="process_jobs",
+            max_instances=1,
+            coalesce=True,
         )
         digest_hour, digest_minute = config.daily_digest_time.split(":")
         self.scheduler.add_job(
             self.send_daily_digest,
             CronTrigger(hour=int(digest_hour), minute=int(digest_minute)),
             id="daily_digest",
+            max_instances=1,
+            coalesce=True,
         )
 
     async def run(self):
