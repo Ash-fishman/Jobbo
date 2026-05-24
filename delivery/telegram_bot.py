@@ -3,6 +3,7 @@ from typing import Dict, List, Optional
 
 from telegram import Bot
 from telegram.constants import ParseMode
+from telegram.helpers import escape_markdown
 
 from config import config
 
@@ -16,23 +17,27 @@ def format_job_message(
 ) -> str:
     company = company or {}
     connections = connections or []
+
+    def _esc(t):
+        return escape_markdown(str(t) if t else "", version=2)
+
     lines = [
-        f"*Job: {job['title']}*",
-        f"Company: {job['company']}",
-        f"Source: {job['source']}",
+        f"*Job: {_esc(job['title'])}*",
+        f"Company: {_esc(job['company'])}",
+        f"Source: {_esc(job['source'])}",
     ]
     if company.get("website"):
-        lines.append(f"Website: {company['website']}")
+        lines.append(f"Website: {_esc(company['website'])}")
     if company.get("linkedin_url"):
-        lines.append(f"LinkedIn: {company['linkedin_url']}")
+        lines.append(f"LinkedIn: {_esc(company['linkedin_url'])}")
     if job.get("url"):
-        lines.append(f"Job URL: {job['url']}")
+        lines.append(f"Job URL: {_esc(job['url'])}")
     if connections:
         lines.append("Connections:")
         for conn in connections[:5]:
-            name = conn.get("connection_name", "")
+            name = _esc(conn.get("connection_name", ""))
             degree = conn.get("degree", "?")
-            url = conn.get("profile_url", "")
+            url = _esc(conn.get("profile_url", ""))
             suffix = f" — {url}" if url else ""
             lines.append(f"  - {name} ({degree}°){suffix}")
     return "\n".join(lines)
@@ -43,22 +48,26 @@ def format_startup_message(
     connections: Optional[List[Dict]] = None,
 ) -> str:
     connections = connections or []
+
+    def _esc(t):
+        return escape_markdown(str(t) if t else "", version=2)
+
     lines = [
-        f"*Startup: {startup['name']}*",
-        (startup.get("description") or "")[:200],
-        f"Stage: {startup.get('funding_stage') or 'Unknown'} | Amount: {startup.get('funding_amount') or 'Unknown'}",
+        f"*Startup: {_esc(startup['name'])}*",
+        _esc((startup.get("description") or "")[:200]),
+        f"Stage: {_esc(startup.get('funding_stage') or 'Unknown')} | Amount: {_esc(startup.get('funding_amount') or 'Unknown')}",
         f"Relevance score: {startup.get('score', 0):.1f}",
     ]
     if startup.get("website"):
-        lines.append(f"Website: {startup['website']}")
+        lines.append(f"Website: {_esc(startup['website'])}")
     if startup.get("linkedin_url"):
-        lines.append(f"LinkedIn: {startup['linkedin_url']}")
+        lines.append(f"LinkedIn: {_esc(startup['linkedin_url'])}")
     if startup.get("matched_keywords"):
-        lines.append(f"Matched keywords: {startup['matched_keywords']}")
+        lines.append(f"Matched keywords: {_esc(startup['matched_keywords'])}")
     if connections:
         lines.append("Connections:")
         for conn in connections[:5]:
-            lines.append(f"  - {conn.get('connection_name', '')} ({conn.get('degree', '?')}°)")
+            lines.append(f"  - {_esc(conn.get('connection_name', ''))} ({conn.get('degree', '?')}°)")
     return "\n".join(lines)
 
 
@@ -80,7 +89,7 @@ class TelegramBot:
         text = format_job_message(job, company, connections)
         try:
             await self.bot.send_message(
-                chat_id=self.chat_id, text=text, parse_mode=ParseMode.MARKDOWN
+                chat_id=self.chat_id, text=text, parse_mode=ParseMode.MARKDOWN_V2
             )
         except Exception as e:
             logger.error(f"send_job error: {e}")
@@ -91,7 +100,7 @@ class TelegramBot:
         text = format_startup_message(startup, connections)
         try:
             await self.bot.send_message(
-                chat_id=self.chat_id, text=text, parse_mode=ParseMode.MARKDOWN
+                chat_id=self.chat_id, text=text, parse_mode=ParseMode.MARKDOWN_V2
             )
         except Exception as e:
             logger.error(f"send_startup error: {e}")
@@ -102,7 +111,7 @@ class TelegramBot:
         header = f"*Daily Startup Digest — {len(startups)} companies*"
         try:
             await self.bot.send_message(
-                chat_id=self.chat_id, text=header, parse_mode=ParseMode.MARKDOWN
+                chat_id=self.chat_id, text=header, parse_mode=ParseMode.MARKDOWN_V2
             )
             for startup in startups[:10]:
                 await self.send_startup(startup)

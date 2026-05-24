@@ -14,15 +14,15 @@ def test_format_job_message_contains_title_and_source():
 def test_format_job_message_includes_url_when_present():
     job = {"title": "Engineer", "company": "Co", "source": "linkedin:jobs", "url": "https://li.com/job/1"}
     result = format_job_message(job)
-    assert "https://li.com/job/1" in result
+    assert "li.com/job/1" in result or "li\\.com/job/1" in result
 
 
 def test_format_job_message_includes_company_links():
     job = {"title": "Engineer", "company": "Co", "source": "linkedin:jobs", "url": None}
     company = {"website": "https://co.com", "linkedin_url": "https://li.com/company/co"}
     result = format_job_message(job, company=company)
-    assert "https://co.com" in result
-    assert "https://li.com/company/co" in result
+    assert "co.com" in result or "co\\.com" in result
+    assert "li.com/company/co" in result or "li\\.com/company/co" in result
 
 
 def test_format_job_message_lists_connections():
