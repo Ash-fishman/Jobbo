@@ -37,7 +37,7 @@ async def test_find_company_website_returns_url_on_success():
     page.goto = AsyncMock()
     link_el = AsyncMock()
     link_el.get_attribute = AsyncMock(return_value="https://acme.com")
-    page.query_selector = AsyncMock(return_value=link_el)
+    page.query_selector_all = AsyncMock(return_value=[link_el])
 
     with patch("enrichment.company_research.random_delay", new=AsyncMock()):
         result = await find_company_website("Acme Corp", page)
@@ -52,12 +52,29 @@ async def test_find_company_website_returns_none_for_non_http_link():
     page.goto = AsyncMock()
     link_el = AsyncMock()
     link_el.get_attribute = AsyncMock(return_value="/relative/path")
-    page.query_selector = AsyncMock(return_value=link_el)
+    page.query_selector_all = AsyncMock(return_value=[link_el])
 
     with patch("enrichment.company_research.random_delay", new=AsyncMock()):
         result = await find_company_website("Acme Corp", page)
 
     assert result is None
+
+
+async def test_find_company_website_skips_duckduckgo_results():
+    from enrichment.company_research import find_company_website
+
+    page = AsyncMock()
+    page.goto = AsyncMock()
+    ddg_el = AsyncMock()
+    ddg_el.get_attribute = AsyncMock(return_value="https://duckduckgo.com/l/?kk=something")
+    real_el = AsyncMock()
+    real_el.get_attribute = AsyncMock(return_value="https://acme.com")
+    page.query_selector_all = AsyncMock(return_value=[ddg_el, real_el])
+
+    with patch("enrichment.company_research.random_delay", new=AsyncMock()):
+        result = await find_company_website("Acme Corp", page)
+
+    assert result == "https://acme.com"
 
 
 async def test_researcher_returns_dict_with_name():
